@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gmail AI Assistant</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      color: #1f2937;
+      background: #f9fafb;
+      padding: 12px;
+    }
+
+    /* ログイン画面 */
+    #login-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+      gap: 16px;
+    }
+    #login-view h2 { font-size: 16px; font-weight: 700; }
+    .login-steps {
+      font-size: 12px;
+      color: #6b7280;
+      text-align: left;
+      line-height: 1.8;
+    }
+    .login-steps b { color: #1f2937; }
+    #login-error {
+      font-size: 11px;
+      color: #dc2626;
+      text-align: center;
+      display: none;
+    }
+
+    /* 共通ボタン */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: #2563eb; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .btn-outline { background: white; color: #374151; border: 1px solid #d1d5db; }
+    .btn-outline:hover { background: #f3f4f6; }
+    .btn-full { width: 100%; }
+    .btn-lg { padding: 10px 16px; font-size: 14px; }
+
+    /* ヘッダー */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .header h1 { font-size: 14px; font-weight: 700; }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .user-email { font-size: 10px; color: #9ca3af; }
+
+    /* 空状態 */
+    #empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      color: #9ca3af;
+    }
+    #empty-state p { font-size: 13px; }
+
+    /* 詳細テーブル */
+    .detail-row {
+      display: grid;
+      grid-template-columns: 90px 1fr;
+      padding: 6px 0;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .detail-label { font-size: 11px; font-weight: 600; color: #6b7280; padding-top: 2px; }
+    .detail-value { font-size: 12px; color: #1f2937; }
+
+    /* バッジ */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .badge-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .badge-yellow { background: #fefce8; color: #a16207; border: 1px solid #fde68a; }
+    .badge-orange { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+    .badge-green { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-purple { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+    .badge-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-gray { background: #f9fafb; color: #4b5563; border: 1px solid #e5e7eb; }
+    .badge-unreplied { background: #dc2626; color: white; }
+
+    /* テキストエリア */
+    .textarea {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 12px;
+      resize: vertical;
+      min-height: 50px;
+      font-family: inherit;
+    }
+    .textarea:focus { outline: none; border-color: #3b82f6; }
+
+    .checkbox-label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; }
+
+    /* セクション */
+    .section {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .section-header {
+      background: #f9fafb;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .section-body { padding: 8px 12px; }
+
+    a { color: #2563eb; text-decoration: none; font-size: 12px; }
+    a:hover { text-decoration: underline; }
+
+    .loading { display: flex; align-items: center; justify-content: center; padding: 40px; }
+    .spinner {
+      width: 24px; height: 24px;
+      border: 3px solid #e5e7eb;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .saving-text { font-size: 10px; color: #9ca3af; }
+    .web-link { display: block; text-align: center; margin-top: 8px; font-size: 11px; color: #6b7280; }
+    .web-link a { color: #2563eb; }
+  </style>
+</head>
+<body>
+
+  <!-- ログイン画面 -->
+  <div id="login-view" style="display:none;">
+    <h2>Gmail AI Assistant</h2>
+    <p style="font-size:12px; color:#6b7280; text-align:center;">
+      Googleアカウントでログインして<br>メール分析を始めましょう
+    </p>
+    <button id="google-login-btn" class="btn btn-primary btn-full btn-lg">
+      Googleでログイン
+    </button>
+    <div id="login-error"></div>
+  </div>
+
+  <!-- メイン画面 -->
+  <div id="main-view" style="display:none;">
+    <div class="header">
+      <h1>AI Assistant</h1>
+      <div class="header-actions">
+        <span id="user-email" class="user-email"></span>
+        <button id="refresh-btn" class="btn btn-outline btn-sm">更新</button>
+        <button id="logout-btn" class="btn btn-outline btn-sm">Logout</button>
+      </div>
+    </div>
+
+    <div id="empty-state">
+      <p>Gmailでメールスレッドを<br>開いてください</p>
+    </div>
+
+    <div id="loading-state" style="display:none;" class="loading">
+      <div class="spinner"></div>
+    </div>
+
+    <!-- スレッド詳細 -->
+    <div id="thread-detail" style="display:none;">
+      <div class="section">
+        <div class="section-header">詳細情報</div>
+        <div class="section-body">
+          <div class="detail-row">
+            <div class="detail-label">返信状況</div>
+            <div class="detail-value" id="d-replied"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">ステータス</div>
+            <div class="detail-value" id="d-status"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">日付</div>
+            <div class="detail-value" id="d-date"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">会社名</div>
+            <div class="detail-value" id="d-company"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">部類</div>
+            <div class="detail-value" id="d-category"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">タイトル</div>
+            <div class="detail-value" id="d-title"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">内容</div>
+            <div class="detail-value" id="d-summary"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">進捗</div>
+            <div class="detail-value" id="d-progress"></div>
+          </div>
+          <div class="detail-row">
+            <div class="detail-label">カレンダー</div>
+            <div class="detail-value">
+              <label class="checkbox-label">
+                <input type="checkbox" id="d-calendar">
+                <span id="d-calendar-text">なし</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" id="analyze-section" style="display:none;">
+        <div class="section-body" style="text-align:center; padding:12px;">
+          <button id="analyze-btn" class="btn btn-primary">AI分析を実行</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">備考</div>
+        <div class="section-body">
+          <textarea id="d-notes" class="textarea" rows="3" placeholder="メモを入力..."></textarea>
+          <div id="save-status" class="saving-text"></div>
+        </div>
+      </div>
+
+      <div class="web-link">
+        <a id="web-app-link" href="#" target="_blank">Webアプリで詳細を見る</a>
+      </div>
+    </div>
+
+    <div id="not-found-state" style="display:none;">
+      <div class="section">
+        <div class="section-body" style="text-align:center; padding:20px;">
+          <p style="color:#9ca3af; margin-bottom:8px;">このスレッドはまだ同期されていません</p>
+          <p style="font-size:11px; color:#9ca3af;">Webアプリで「Gmail同期」を<br>実行してください</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

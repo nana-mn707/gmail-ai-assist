@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 128 128">
+  <circle cx="64" cy="64" r="64" fill="#2563eb"/>
+  <rect x="28" y="40" width="72" height="52" rx="4" fill="white"/>
+  <polygon points="28,44 64,72 100,44" fill="#dbeafe"/>
+  <text x="64" y="82" text-anchor="middle" font-size="24" font-weight="bold" fill="#2563eb">AI</text>
+</svg>
